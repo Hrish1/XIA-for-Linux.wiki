@@ -26,9 +26,9 @@ The objective of this demo is to create a Mininet topology to test the net-echo 
  cd util/
  ./install.sh
 
+
 ===If you do not have mininet installed===
 *Open a terminal and run the following commands:
-
 
  git clone https://github.com/mininet/mininet.git
  cd mininet/
@@ -36,8 +36,15 @@ The objective of this demo is to create a Mininet topology to test the net-echo 
  git pull https://github.com/Hrish1/mininet.git echo
  cd util/
  ./install.sh -fnv
-  
 
+===If you do not have mininet installed===
+*Open a terminal and run the following commands:
+
+  git clone https://github.com/mininet/mininet.git
+  cd mininet/
+  git checkout -b echo
+  git pull https://github.com/Hrish1/mininet.git echo
+  
 ==Using net-echo==
 
 The main files that will be used are:
