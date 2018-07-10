@@ -1,22 +1,19 @@
-Linux XIA can be tested using an echo application written for the XIA stack. The application, net-echo, can run over TCP/IP's UDP and TCP, as well as XIA's XDP and Serval.
 
 An alternate way to test the echo application for the XIA stack would be to use lightweight Mininet nodes instead of XIA Linux Containers.
 
-'''Important:''' The Serval principal is no longer part of Linux XIA since March 9th, 2016.
 
 ==About net-echo==
 
 Installation steps, usage and a lot more on net-echo can be found [[Testing XIA with an echo server|here]].
 
+'''Important:''' Please install net-echo before you proceed.
 ==Objective==
 
-The objective of this demo is to create a Mininet topology to test the net-echo application('''with XIA's XDP'''). The Mininet hosts will start pre-configured with HIDs and won't require explicit configuration. The echo application is a client-server paradigm application. The client sends some content(text or file) to the server which is echoed back to the client.
+The objective of this demo is to create a Mininet topology and test the net-echo application('''with XIA's XDP'''). The Mininet hosts will start pre-configured with HIDs and won't require explicit configuration. The echo application is a client-server paradigm application. The client sends some content(text or file) to the server which is echoed back to the client.
 
-==Obtaining the Mininet code and compiling it==
+==Obtaining the Mininet code for this demo==
 ===If you have mininet pre-installed(Native installation from source)===
-*cd into the root mininet directory and run the following commands:
-
-
+Open a terminal, cd into the root mininet directory and run the following commands:
  git checkout -b echo
  git pull https://github.com/Hrish1/mininet.git echo
  sudo rm -f `which mn`
@@ -25,96 +22,83 @@ The objective of this demo is to create a Mininet topology to test the net-echo 
  sudo rm /usr/share/man/man1/mnexec.1*
  cd util/
  ./install.sh
-
-
 ===If you do not have mininet installed===
-*Open a terminal and run the following commands:
+Open a terminal and run the following commands:
+ git clone https://github.com/mininet/mininet.git
+ cd mininet/
+ git checkout -b echo
+ git pull https://github.com/Hrish1/mininet.git echo
+ cd util/
+ ./install.sh -fnv
+==Adding the address files==
+Mininet hosts unlike XLXCs have a shared filesystem. Hence, the address files you create have to be present in the same location as that of echoxp.py i.e. mininet/examples.
 
-  git clone https://github.com/mininet/mininet.git
-  cd mininet/
-  git checkout -b echo
-  git pull https://github.com/Hrish1/mininet.git echo
-  cd util/
-  ./install.sh -fnv
-  
-==Start the Mininet Topology script for this demo==
+Create 2 text files as:
+ touch serv_add
+ touch cli_add
+'''Edit the above files to have the following addresses''':
 
-cd to the root directory and then issue the following commands:
+Add the following text to serv_add:
+ hid-a067548930882dcb56bd22896710babdc9986218-1:
+ xdp-2093723472747047808047502873423749070990-0
+Add the following text to cli_add:
+ hid-82e0476015683b23aa2c6ca1947d407e6241294b-1:
+ xdp-2093723472747047808047502873423749070987-0 
+==Load the XDP principal==
+Work being done on getting rid of this pre-requisite
+ sudo modprobe xia_ppal_xdp
+==Run the Mininet Topology script for this demo==
+
+cd into the mininet root directory and run the following commands:
   cd examples/
   sudo python echoxp.py
+==Some useful commands==
+View the nodes in the topology:
+ mininet> nodes
+View how the nodes are connected:
+ mininet> net
+Start a separate terminal for a node:
+ mininet> xterm nodename
+==Steps to carry out the demo==
+===Obtain the final usable address files ===
+With the echoxp.py script running, you should obtain the HIDs of both the hosts. 
 
-===Running the server===
-
-The server is equipped to echo plain text and files back to the client, and it returns every packet immediately upon receipt. To run the server, issue one of the following forms:
-
- ./eserv datagram ip PORT # UDP
- ./eserv stream ip PORT # TCP
- ./eserv datagram xip SERVER_ADDRESS_FILE # XDP
- ./eserv stream xip SERVER_ADDRESS_FILE # Serval
-
-For the IP stack, replace "PORT" to the desired port number on which <tt>eserv</tt> will accept echo requests. For the XIP stack, replace "SERVER_ADDRESS_FILE" to the name of a file that holds the XIP address that <tt>eserv</tt> will use to bind its listening socket.
-
-Information about XIP addresses format can be found on the page [[Human readable XIP address format]]. The following one-line example file can be used to test <tt>eserv</tt> with Serval:
-
- serval-007f4e38904e83634acc7e1340ef7665e3f1f57a-0
+Use the following command for xia1:
+ mininet> xia1 xip hid showaddrs
+ to hid-6753896adc3c7ab80bc1672ad894d7018aab5cb1
+ flags []
+Copy the above obtained hid and open another terminal. In the mininet/examples directory, you will need to tweak the address files you previously created here. We will make xia1 the echo server for this demo. You can make xia2 your server as well. We need to replace the hid of serv_add with hid of xia1.
 
 
-===Running the client===
+modified serv_add contains:
+ hid-6753896adc3c7ab80bc1672ad894d7018aab5cb1-1:
+ xdp-2093723472747047808047502873423749070990-0 
 
-To run a client, issue the command:
+Follow the same steps as above and replace the hid of cli_add with the hid assigned to xia2.
+===Run the server===
+Open a separate terminal for xia1(the server):
+ mininet> xterm xia1 
+In the xterm terminal for xia1 issue the following command:
+ eserv datagram xip serv_add
+The server is now running(with no clear log stating the same)
+===Run the client===
+Open another xterm terminal this time for xia2(echo client)
+ mininet>xterm xia2
+In the xterm terminal for xia2 issue the following command:
+ ecli datagram xip cli_add serv_add
+With this you have your client running.
 
- ./ecli datagram ip IP_ADDRESS PORT # UDP
- ./ecli stream ip IP_ADDRESS PORT # TCP
- ./ecli datagram xip CLIENT_ADDRESS_FILE SERVER_ADDRESS_FILE # XDP
- ./ecli stream xip CLIENT_ADDRESS_FILE SERVER_ADDRESS_FILE # Serval
-
-For the IP stack, replace "IP_ADDRESS" to the IP address of the host where <tt>eserv</tt> is running, and "PORT" to the port number on which <tt>eserv</tt> will accept echo requests. For the XIP stack, replace "CLIENT_ADDRESS_FILE" to the name of a file that holds the XIP address that <tt>ecli</tt> will use to bind its connecting socket, and replace "SERVER_ADDRESS_FILE" to the name of a file that holds the XIP address to reach the server; it can be the same file passed to <tt>eserv</tt>.
-
-The following one-line example file can be used to test <tt>ecli</tt> with Serval:
-
- serval-007f4e38904e83634acc7e1340ef7665e3f1f57b-0
-
-Once the client is running, it accepts both plain text and files to be echoed. The client accepts requests in the form:
-
- [-f] string
-
-Where "-f" is optionally specified to denote "string" as the name of the file to be sent to the echo server. Otherwise, "string" is interpreted as the plain text to be echoed.
-
-The client will then either print the echoed plain text message, or create an echoed file of the name "<string>_echo" which can found in the working directory.
-
-For example, a sample interaction might be:
-
- $ ./ecli datagram ip 128.197.12.4 9950
- This is a test packet.
- This is a test packet.
- -f file.txt
-
-Note that there is no output written to the standard output device after the last command. The output of echoing a file is a copy of the file in the working directory.
-
-===Running the corked client===
-
-net-echo also provides an option for the user to run a "corked" client. Using this client, the output socket is "corked" so that even after bytes are written to the socket, a packet will not be sent. The packet will only be sent when the socket is "uncorked," which happens when the socket contains CORK_SIZE bytes. CORK_SIZE is defined in eclicork.c.
-
-To run the corked client, issue one of the following commands:
-
- ./eclicork datagram ip IP_ADDRESS PORT # UDP
- ./eclicork datagram xip CLIENT_ADDRESS_FILE SERVER_ADDRESS_FILE # XDP
-
-The parameters have the same meaning as for <tt>ecli</tt>. At the time of this writing, <tt>eclicork</tt> has not been extended to support TCP and Serval.
-
-While running the client, the user can also specify:
-
- [-f] string
-
-When enough bytes have been collected in the buffer (specified by CORK_SIZE in the code), the packet is uncorked and the data is echoed. This means that when a new plain text message is written to a socket, part of the message could be sent and part of the message might remain in a new corked buffer until it is released.
-
-Note that if there is already plain text in the buffering packet and the user attempts to echo a file, the socket will be uncorked and the "partial" plain text packet will be released before the file data is processed. Also, when the file has been processed completely, the packet is uncorked as well, so that there is no residual data from the file left in an incomplete packet.
-
-For example, a sample interaction might be:
-
- $ ./eclicork datagram ip 128.197.12.4 9950
- This is a test packet.
- -f file.txt
- This is a test packet.
-
-Note the difference between this interaction and the one in the above section. Here, “This is a test packet.” is not more than CORK_SIZE bytes (if CORK_SIZE is, say, 64 bytes), so it is held in the packet buffer and not immediately echoed. However, once the file is specified to be echoed, the partial packet is sent before the file is processed.
+===Test the setup by sending some text===
+Type in some text in the client xterm and press ENTER:
+ $ Linux XIA
+If your setup was correct you'll see the echoed text in client terminal.
+You can also send a file to be echoed(create the file to be sent in the mininet/examples directory):
+ -f filename
+The echoed file will be present in the mininet/examples directory with name filename_echo. 
+===Stop the test===
+*Stop the client and servers with Ctrl+C(Keyboard Interrupt)
+*Close the xterms
+*Stop the mininet topology with the command
+  mininet> exit
+*Run the following command for cleanup
+  sudo mn -c
