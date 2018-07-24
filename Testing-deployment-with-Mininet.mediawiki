@@ -1,0 +1,123 @@
+
+A Mininet counterpart for [[zFilter principal]]. It's highly recommended that the reader goes through the [[zFilter principal]] before carrying out the Mininet version of it, to obtain a comprehend difference between the two.
+
+zFilter extends multicast addressing to XIA, to achieve this it uses Bloom Filters .   
+
+==Objective==
+Mimic the experiment [[zFilter principal]] but using Mininet instead of XLXC. Pre-requisites include Mininet(includes tcpdump) and net-echo application.
+'''Note:''' Please follow the instructions for installation of Mininet and net-echo .
+==Steps involved==
+Assuming you have successfully installed Mininet and net-echo, now it's time to get the test underway!
+===Start the Mininet network===
+To do that, change the directory to Mininet's root directory and run the following commands
+ cd examples/
+ sudo python zFilter.py
+Now you should see the HIDs and zFIDs configured in the nodes. You can check them as follows:
+ mininet> xia1 xip hid showaddrs 
+ mininet> xia2 xip zf show locals
+
+To learn more about the network use the following commands:
+ mininet> nodes
+ mininet> net
+
+You should now xterm into the nodes as:
+ mininet> xterm xia1 xia2 xia3
+
+Installation steps, usage and a lot more on net-echo can be found [[Testing XIA with an echo server|here]].
+
+'''Important:''' Please install net-echo before you proceed.
+==Objective==
+
+The objective of this demo is to create a Mininet topology and test the net-echo application('''with XIA's XDP'''). The Mininet hosts will start pre-configured with HIDs and won't require explicit configuration. The echo application is a client-server paradigm application. The client sends some content(text or file) to the server which is echoed back to the client.
+
+==Obtaining the Mininet code for this demo==
+===If you have mininet pre-installed(Native installation from source)===
+Open a terminal, cd into the root mininet directory and run the following commands:
+ git checkout -b echo
+ git pull https://github.com/Hrish1/mininet.git echo
+ sudo rm -f `which mn`
+ sudo rm -f `which mnexec`
+ sudo rm /usr/share/man/man1/mn.1*
+ sudo rm /usr/share/man/man1/mnexec.1*
+ cd util/
+ ./install.sh
+===If you do not have mininet installed===
+Open a terminal and run the following commands:
+ git clone https://github.com/mininet/mininet.git
+ cd mininet/
+ git checkout -b echo
+ git pull https://github.com/Hrish1/mininet.git echo
+ cd util/
+ ./install.sh -fnv
+==Adding the address files==
+Mininet hosts unlike XLXCs have a shared filesystem. Hence, the address files you create have to be present in the same location as that of echoxp.py i.e. mininet/examples.
+
+Create 2 text files as:
+ touch serv_add
+ touch cli_add
+'''Edit the above files to have the following addresses''':
+
+Add the following text to serv_add:
+ hid-a067548930882dcb56bd22896710babdc9986218-1:
+ xdp-2093723472747047808047502873423749070990-0
+Add the following text to cli_add:
+ hid-82e0476015683b23aa2c6ca1947d407e6241294b-1:
+ xdp-2093723472747047808047502873423749070987-0 
+==Load the XDP principal==
+Work being done on getting rid of this pre-requisite
+ sudo modprobe xia_ppal_xdp
+==Run the Mininet Topology script for this demo==
+
+cd into the mininet root directory and run the following commands:
+  cd examples/
+  sudo python echoxp.py
+==Some useful commands==
+View the nodes in the topology:
+ mininet> nodes
+View how the nodes are connected:
+ mininet> net
+Start a separate terminal for a node:
+ mininet> xterm nodename
+==Steps to carry out the demo==
+===Obtain the final usable address files ===
+With the echoxp.py script running, you should obtain the HIDs of both the hosts. 
+
+Use the following command for xia1:
+ mininet> xia1 xip hid showaddrs
+ to hid-6753896adc3c7ab80bc1672ad894d7018aab5cb1
+ flags []
+Copy the above obtained hid and open another terminal. In the mininet/examples directory, you will need to tweak the address files you previously created here. We will make xia1 the echo server for this demo. You can make xia2 your server as well. We need to replace the hid of serv_add with hid of xia1.
+
+
+modified serv_add contains:
+ hid-6753896adc3c7ab80bc1672ad894d7018aab5cb1-1:
+ xdp-2093723472747047808047502873423749070990-0 
+
+Follow the same steps as above and replace the hid of cli_add with the hid assigned to xia2.
+===Run the server===
+Open a separate terminal for xia1(the server):
+ mininet> xterm xia1 
+In the xterm terminal for xia1 issue the following command:
+ eserv datagram xip serv_add
+The server is now running(with no clear log stating the same)
+===Run the client===
+Open another xterm terminal this time for xia2(echo client)
+ mininet>xterm xia2
+In the xterm terminal for xia2 issue the following command:
+ ecli datagram xip cli_add serv_add
+With this you have your client running.
+
+===Test the setup by sending some text===
+Type in some text in the client xterm and press ENTER:
+ $ Linux XIA
+If your setup was correct you'll see the echoed text in client terminal.
+You can also send a file to be echoed(create the file to be sent in the mininet/examples directory):
+ -f filename
+The echoed file will be present in the mininet/examples directory with name filename_echo. 
+===Stop the test===
+*Stop the client and servers with Ctrl+C(Keyboard Interrupt)
+*Close the xterms
+*Stop the mininet topology with the command
+  mininet> exit
+*Run the following command for cleanup
+  sudo mn -c
