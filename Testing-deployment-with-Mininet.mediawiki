@@ -1,9 +1,9 @@
 
 A Mininet counterpart for the experiment in [[zFilter principal]].
-The [[zFilter principal]] will be a good read before carrying out this experiment. In a nutshell zFilter extends multicast addressing to XIA, to achieve this it uses Bloom Filters.   
+The [[zFilter principal]] will be a good read before carrying out this experiment. In a nutshell, zFilter extends multicast addressing to XIA. To achieve this zFilter uses Bloom Filters.   
 
 ==Objective==
-Mimic the experiment [[zFilter principal]] but using Mininet instead of XLXC. Pre-requisites include Mininet(includes tcpdump) and net-echo application.
+Mimic the experiment in [[zFilter principal]], but using Mininet instead of XLXC. Pre-requisites include [[Echo server with Mininet | Mininet ]](which includes tcpdump) and [[ Testing XIA with an echo server  | net-echo ]] application.
 '''Note:''' Please follow the instructions for installation of Mininet and net-echo .
 ==Steps involved==
 Assuming you have successfully installed Mininet and net-echo, now it's time to get underway!
@@ -74,7 +74,8 @@ In xia3's terminal:
 
 ===Testing===
 Now that you have all the applications up and running. It's time to send some text to the server and see the reply on the client terminal. But since the reply is a multicast, we will obtain a reply in xia3. We can inspect the reply by looking at the dump file named xia3.dump( which can be found in the examples directory ).
- 
+
+
 Switch over to the xia1 terminal and type the following text:
  Mininet-XIA!
 
