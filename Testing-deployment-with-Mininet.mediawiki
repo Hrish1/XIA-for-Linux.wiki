@@ -31,7 +31,7 @@ This requires you to open another terminal and cd into mininet/example and do as
 create two files as:
  touch server_addr
  touch client_addr
-Edit the server file to have the following content:
+Edit the server file(server_addr) to have the following content:
  hid-*-1:
  xdp-007f4e38904e83634acc7e1340ef7665e3f1f57b-0
 
